@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Programme Antérieur Postérieur</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e5383b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entraînement">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gym coach notebook, direct, energetic but tidy
+   IDEA: the split board from the videos — red front days, blue back days, ticked like a training card
+   PICTURE: the working tracker itself: week strip + exercise cards with demo images and set ticks
+   COLOUR and TYPE: red #e5383b (antérieur), blue #1e7fe0 (postérieur), white/ink; Archivo wide + Inter
+   LAYOUT: one column, sticky day tabs, cards stacked, progress meter at top */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f1115);--card:light-dark(#fff,#1a1d24);--ink:light-dark(#12151c,#eef0f4);--mute:light-dark(#5d6472,#9aa2b1);--line:light-dark(#e3e6ec,#2a2f3a);--red:#e5383b;--blue:#1e7fe0;--ok:#1f9d55;--acc:var(--red)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--acc);color:#fff;padding:18px 16px 16px;transition:background .3s}
+.wrap{max-width:640px;margin:0 auto}
+.top h1{margin:0;font-size:clamp(24px,7vw,32px);line-height:1.05;text-wrap:balance}
+.top p{margin:4px 0 0;opacity:.9;font-size:14px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:14px}
+.wd{border-radius:8px;padding:6px 2px;text-align:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);line-height:1.2}
+.wd b{display:block;font-size:13px}
+.wd.r{opacity:.55}
+.wd.on{background:#fff;color:var(--acc)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 12px}
+.tab{min-height:52px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:4px;font-weight:700;font-size:14px;line-height:1.15}
+.tab small{display:block;font-weight:600;font-size:11px;color:var(--mute)}
+.tab.a.sel{border-color:var(--red);background:var(--red);color:#fff}
+.tab.p.sel{border-color:var(--blue);background:var(--blue);color:#fff}
+.tab.sel small{color:#fff;opacity:.85}
+.tab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:4px;vertical-align:middle}
+</style>
+<header class="top" id="top">
+ <div class="wrap">
+  <h1 id="title">Jour 1 · Antérieur</h1>
+  <p id="sub">Pecs, épaules, biceps, quadriceps</p>
+  <div class="week" id="week"></div>
+ </div>
+</header>
+<nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+
+<style>
+main{padding:14px 12px 40px}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bar{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .35s}
+.prog .num{font-size:20px;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:0 0 14px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:opacity .2s}
+.ex.done{opacity:.6}
+.exh{display:flex;gap:12px;padding:12px;align-items:flex-start}
+.n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800;font-size:15px}
+.ex.done .n{background:var(--ok)}
+.exh h2{margin:0;font-size:18px;line-height:1.15}
+.mus{font-size:13px;font-weight:700;color:var(--acc)}
+.en{font-size:13px;color:var(--mute)}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.demo{position:relative;flex:0 0 100%;scroll-snap-align:center;border:0;padding:8px 0;background:#fff}
+.demo img{display:block;width:100%;height:240px;object-fit:contain}
+.cnt{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px}
+.tip{font-size:14px;margin:10px 12px 0}
+.sets{display:flex;flex-wrap:wrap;gap:8px;padding:12px;align-items:center}
+.set{min-width:56px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:14px;line-height:1.1;padding:4px 8px}
+.set small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.set.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.set.on small{color:#fff}
+.row2{display:flex;gap:8px;padding:0 12px 12px;align-items:center;flex-wrap:wrap}
+.kg{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.kg input{width:84px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);color:var(--ink)}
+.vid{font-size:14px;font-weight:600;color:var(--acc);text-decoration:none;padding:10px 4px}
+.row2 .pin{margin-left:auto}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.small{font-size:12px;color:var(--mute);margin-top:16px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:20;padding:16px}
+.lb.on{display:grid}
+.lb img{max-width:100%;max-height:85vh;border-radius:12px;background:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:700;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:30}
+.toast.on{opacity:1}
+</style>
+<main><div class="wrap">
+ <div class="prog"><div class="bar"><i id="barI"></i></div><span class="num" id="pct">0/0</span></div>
+ <p class="note">Touche chaque série quand elle est faite. Touche l'animation pour l'agrandir, glisse pour voir l'autre variante (1/2). 2 min de repos sur les gros exercices, 60–90 s sur les petits.</p>
+ <div id="list"></div>
+ <div class="foot">
+  <button class="btn" id="resetDay">Effacer ce jour</button>
+  <button class="btn main" id="newWeek">Nouvelle semaine</button>
+ </div>
+ <p class="small">Exercices et répartition tirés des deux vidéos (système Antérieur / Postérieur, 4 jours). Séries et répétitions : base proposée (3 × 8–12), ajuste selon ton niveau. Semaines complétées : <b id="weeks">0</b>.</p>
+</div></main>
+<div class="lb" id="lb"><img id="lbImg" alt=""></div>
+<div class="toast" id="toast">Séance terminée 💪</div>
+
+<script>
+{
+const D=[
+ {t:'Jour 1 · Antérieur',s:'Pecs, épaules, biceps, avant-bras, quadriceps, abdos',k:'a',ex:[
+  ['Haut des pecs','Développé incliné','Incline Press','incline',3,'8–12','Machine ou haltères, au choix.'],
+  ['Pecs','Écarté','Chest Fly','fly',3,'10–15','Machine (pec deck) ou haltères sur banc.'],
+  ['Épaules avant','Développé épaules','Shoulder Press','spress',3,'8–12','Machine ou haltères assis.'],
+  ['Épaules latérales','Élévations latérales','Lateral Raise','lateral',3,'12–15','Haltères, monte jusqu’à l’horizontale.'],
+  ['Biceps','Curl biceps','Biceps Curl','curl',3,'10–12','Haltères ou barre.'],
+  ['Avant-bras','Curl poignets','Wrist Curl','wrist',2,'15–20','Avant-bras posés sur le banc.'],
+  ['Quadriceps','Leg extension','Leg Extension','quads1',3,'12–15','Exercice 1 des quadriceps.'],
+  ['Quadriceps','Presse, hack squat ou squat','Leg Press / Hack Squat / Squat','quads1',3,'8–10','Un seul au choix.'],
+  ['Abdos','Crunch à la poulie','Cable Crunch','crunch',3,'12–15','À genoux, enroule le buste.']]},
+ {t:'Jour 2 · Postérieur',s:'Dos, arrière d’épaules, triceps, ischios, fessiers, mollets',k:'p',ex:[
+  ['Grand dorsal','Tirage vertical','Lat Pulldown','pulldown',3,'8–12','Tire la barre vers le haut de la poitrine.'],
+  ['Milieu du dos','Rowing','Seated Wide Row / T-Bar Row','row',3,'8–12','Tirage horizontal prise large ou T-bar.'],
+  ['Bas du dos','Extension lombaire','Back Extension','backext',3,'12–15','Sur banc à lombaires.'],
+  ['Arrière d’épaules','Oiseau','Reverse Fly','rfly',3,'12–15','Machine (reverse pec deck) ou haltères penché.'],
+  ['Triceps','Extension à la poulie haute','Triceps Pushdown','pushdown',3,'10–12','Corde, triangle ou barre droite, coudes collés au corps.'],
+  ['Ischios','Leg curl','Leg Curl','legcurl',3,'10–12','Assis ou allongé.'],
+  ['Fessiers','Hip thrust','Hip Thrust','hipthrust',3,'8–12','Machine ou barre.'],
+  ['Mollets','Mollets debout','Standing Calf Raise','scalf',3,'12–15','Genoux tendus, machine ou barre.']]},
+ {t:'Jour 3 · Antérieur',s:'Pecs, épaules, biceps, quadriceps, obliques',k:'a',ex:[
+  ['Haut des pecs','Développé incliné machine','Incline Machine Press','inclmach',3,'8–12',''],
+  ['Pecs','Développé couché haltères','Flat Dumbbell Press','flatdb',3,'8–12','Haltères ou machine, au choix.'],
+  ['Épaules latérales','Élévation latérale à la poulie','Cable Lateral Raise','cablelat',3,'12–15','Un bras à la fois.'],
+  ['Biceps','Curl pupitre','Preacher Curl','preacher',3,'10–12','Machine ou haltère, travaille aussi le brachial.'],
+  ['Quadriceps','Squat ou presse','Squat / Leg Press','quads2',3,'8–10','Un au choix.'],
+  ['Quadriceps','Fente bulgare','Bulgarian Split Squat','quads2',3,'10 / jambe','Pied arrière sur le banc.'],
+  ['Obliques','Gainage latéral','Side Plank','plank',3,'30–45 s / côté','']]},
+ {t:'Jour 4 · Postérieur',s:'Dos, triceps, ischios, adducteurs, mollets',k:'p',ex:[
+  ['Grand dorsal','Tractions ou tirage vertical','Pull-up / Lat Pulldown','lats2',3,'6–12','Prise large.'],
+  ['Grand dorsal','Rowing haltère ou tirage serré','Dumbbell Row / Close-Grip Row','lats2',3,'8–12','Coude proche du corps.'],
+  ['Bas du dos + ischios','Soulevé de terre roumain','Romanian Deadlift','rdl2',3,'8–10','Barre ou haltères, dos plat. Couvre lombaires et ischios.'],
+  ['Triceps','Extension au-dessus de la tête','Overhead Extension','ohext',3,'10–12','Poulie ou haltère, coudes au-dessus de la tête.'],
+  ['Adducteurs','Machine adducteurs','Adductor Machine','adductor',3,'12–15',''],
+  ['Mollets','Mollets assis','Seated Calf Raise','seatcalf',3,'12–15','Genoux pliés.']]}
+];
+const G={"d1-0":["d1-0-0.gif","d1-0-1.jpg"],"d1-1":["d1-1-0.gif","d1-1-1.gif"],"d1-2":["d1-2-0.gif","d1-2-1.gif"],"d1-3":["d1-3-a.gif","d1-3-0.jpg"],"d1-4":["d1-4-0.gif"],"d1-5":["d1-5-a.gif","d1-5-0.jpg"],"d1-6":["d1-6-0.gif"],"d1-7":["d1-7-a.gif","d1-7-0.jpg","d1-7-1.jpg"],"d1-8":["d1-8-0.gif"],"d2-0":["lp-a.gif","d2-0-0.jpg"],"d2-1":["d2-1-0.jpg","d2-1-1.gif"],"d2-2":["d2-2-0.gif"],"d2-3":["d2-3-0.gif","d2-3-1.jpg"],"d2-4":["d2-4-a.gif","d2-4-0.jpg"],"d2-5":["d2-5-a.gif","d2-5-1.jpg"],"d2-6":["d2-6-a.gif","d2-6-0.jpg"],"d2-7":["d2-7-0.gif","d2-7-1.jpg"],"d3-0":["d3-0-0.gif"],"d3-1":["d3-1-0.gif"],"d3-2":["d3-2-a.gif","d3-2-0.jpg"],"d3-3":["d3-3-0.gif","d3-3-1.jpg"],"d3-4":["d3-4-0.gif","d3-4-1.jpg"],"d3-5":["d3-5-0.jpg"],"d3-6":["d3-6-a.gif","d3-6-0.jpg"],"d4-0":["lp-a.gif","d4-0-0.jpg"],"d4-1":["d4-1-a.gif","d4-1-0.jpg"],"d4-2":["d4-2-0.jpg"],"d4-3":["d4-3-a.gif","d4-3-0.jpg","d4-3-1.jpg"],"d4-4":["d4-4-0.gif"],"d4-5":["d4-5-0.jpg"]};
+const WEEK=[['Lun',0],['Mar',1],['Mer',-1],['Jeu',2],['Ven',3],['Sam',-1],['Dim',-1]];
+const KEY='antpost-v1';
+let S={day:0,sets:{},kg:{},weeks:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=(d,i)=>d+'-'+i;
+const doneEx=(d,i)=>{const a=S.sets[id(d,i)]||[];return a.filter(Boolean).length>=D[d].ex[i][4]};
+const dayDone=d=>D[d].ex.every((_,i)=>doneEx(d,i));
+function render(){
+ const d=S.day,day=D[d],col=day.k==='a'?'var(--red)':'var(--blue)';
+ document.documentElement.style.setProperty('--acc',col);
+ $('title').textContent=day.t;$('sub').textContent=day.s;
+ $('week').innerHTML=WEEK.map(([n,x])=>x<0?`<div class="wd r"><b>${n}</b>Repos</div>`:`<div class="wd${x===d?' on':''}"><b>${n}</b>J${x+1}${dayDone(x)?' ✓':''}</div>`).join('');
+ $('tabs').innerHTML=D.map((x,i)=>`<button class="tab ${x.k}${i===d?' sel':''}" data-d="${i}">J${i+1}${dayDone(i)?'<span class="dot"></span>':''}<small>${x.k==='a'?'Antérieur':'Postérieur'}</small></button>`).join('');
+ let tot=0,ok=0;
+ $('list').innerHTML=day.ex.map((e,i)=>{
+  const [m,fr,en,img,n,reps,tip]=e,a=S.sets[id(d,i)]||[];tot+=n;ok+=Math.min(n,a.filter(Boolean).length);
+    return `<article class="ex${doneEx(d,i)?' done':''}">
+   <div class="exh"><span class="n">${doneEx(d,i)?'✓':i+1}</span><div><div class="mus">${esc(m)}</div><h2>${esc(fr)}</h2><div class="en">${esc(en)} · ${n} × ${esc(reps)}</div></div></div>
+   <div class="gal">${(G['d'+(d+1)+'-'+i]||[]).map((f,j,a)=>`<button class="demo" data-img="demo/${f}" aria-label="Agrandir la démo ${esc(fr)}"><img src="demo/${f}" alt="Démo ${esc(en)}" loading="lazy">${a.length>1?`<span class="cnt">${j+1}/${a.length}</span>`:''}</button>`).join('')}</div>
+   ${tip?`<p class="tip">${esc(tip)}</p>`:''}
+   <div class="sets">${Array.from({length:n},(_,k)=>`<button class="set${a[k]?' on':''}" data-x="${i}" data-k="${k}" aria-pressed="${!!a[k]}">S${k+1}<small>${esc(reps)}</small></button>`).join('')}</div>
+   <div class="row2"><label class="kg">Charge <input inputmode="decimal" data-kg="${i}" value="${esc(S.kg[id(d,i)]||'')}" placeholder="kg"></label></div>
+  </article>`}).join('');
+ $('barI').style.width=(tot?ok/tot*100:0)+'%';$('pct').textContent=ok+'/'+tot;
+ $('weeks').textContent=S.weeks;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('button');if(!t)return;
+ if(t.dataset.d!==undefined){S.day=+t.dataset.d;save();render();scrollTo({top:0,behavior:'smooth'});return}
+ if(t.dataset.k!==undefined){const k=id(S.day,t.dataset.x),a=S.sets[k]||[];const was=dayDone(S.day);a[+t.dataset.k]=!a[+t.dataset.k];S.sets[k]=a;save();render();if(!was&&dayDone(S.day))toast('Séance terminée 💪');return}
+ if(t.dataset.img){$('lbImg').src=t.dataset.img;$('lb').classList.add('on');return}
+ if(t.id==='resetDay'){D[S.day].ex.forEach((_,i)=>delete S.sets[id(S.day,i)]);save();render();toast('Jour effacé');return}
+ if(t.id==='newWeek'){if(D.every((_,d)=>dayDone(d)))S.weeks++;S.sets={};S.day=0;save();render();scrollTo({top:0});toast('Nouvelle semaine, on y va !')}
+});
+$('lb').addEventListener('click',()=>$('lb').classList.remove('on'));
+document.addEventListener('input',ev=>{const i=ev.target.dataset.kg;if(i!==undefined){S.kg[id(S.day,i)]=ev.target.value;save()}});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
